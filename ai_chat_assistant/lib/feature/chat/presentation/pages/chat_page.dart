@@ -22,6 +22,7 @@ class _ChatPageState extends State<ChatPage> {
   final _scrollController = ScrollController();
   final _showJumpButton = ValueNotifier<bool>(false);
   bool _stickToBottom = true;
+  static const _toolbarHeight = 68.0;
 
   @override
   void initState() {
@@ -96,45 +97,52 @@ class _ChatPageState extends State<ChatPage> {
     return ChatBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        appBar: AppBar(
-          toolbarHeight: 68,
-          titleSpacing: 20,
-          title: Row(
-            children: [
-              BlocBuilder<ChatBloc, ChatState>(
-                buildWhen: (prev, curr) => prev.isStreaming != curr.isStreaming,
-                builder: (context, state) =>
-                    GlowingAvatar(isActive: state.isStreaming),
-              ),
-              const SizedBox(width: 10),
-              Text(
-                'Saran AI',
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            BlocBuilder<ChatBloc, ChatState>(
-              buildWhen: (prev, curr) =>
-                  prev.messages.isEmpty != curr.messages.isEmpty,
-              builder: (context, state) {
-                return IconButton(
-                  tooltip: 'Clear chat',
-                  icon: const Icon(Icons.delete_outline_rounded, size: 22),
-                  color: theme.colorScheme.onSurfaceVariant,
-                  disabledColor: theme.colorScheme.onSurfaceVariant.withValues(
-                    alpha: 0.30,
+        appBar: PreferredSize(
+          preferredSize: const Size.fromHeight(_toolbarHeight),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+            child: AppBar(
+              toolbarHeight: 68,
+              titleSpacing: 20,
+              title: Row(
+                children: [
+                  BlocBuilder<ChatBloc, ChatState>(
+                    buildWhen: (prev, curr) =>
+                        prev.isStreaming != curr.isStreaming,
+                    builder: (context, state) =>
+                        GlowingAvatar(isActive: state.isStreaming),
                   ),
-                  onPressed: state.messages.isEmpty
-                      ? null
-                      : () => _confirmClear(context),
-                );
-              },
+                  const SizedBox(width: 10),
+                  Text(
+                    'Saran AI',
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+              actions: [
+                BlocBuilder<ChatBloc, ChatState>(
+                  buildWhen: (prev, curr) =>
+                      prev.messages.isEmpty != curr.messages.isEmpty,
+                  builder: (context, state) {
+                    return IconButton(
+                      tooltip: 'Clear chat',
+                      icon: const Icon(Icons.delete_outline_rounded, size: 22),
+                      color: theme.colorScheme.onSurfaceVariant,
+                      disabledColor: theme.colorScheme.onSurfaceVariant
+                          .withValues(alpha: 0.30),
+                      onPressed: state.messages.isEmpty
+                          ? null
+                          : () => _confirmClear(context),
+                    );
+                  },
+                ),
+                const SizedBox(width: 12),
+              ],
             ),
-            const SizedBox(width: 12),
-          ],
+          ),
         ),
         body: MultiBlocListener(
           listeners: [

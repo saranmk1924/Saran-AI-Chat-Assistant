@@ -38,41 +38,71 @@ class EmptyChatView extends StatelessWidget {
       duration: const Duration(milliseconds: 500),
       curve: Curves.easeOut,
       builder: (context, t, child) => Opacity(opacity: t, child: child),
-      child: Column(
-        children: [
-          Expanded(
-            child: Center(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 28),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const AssistantLogo(size: 120),
-                    const SizedBox(height: 20),
-                    Text(_greeting(), style: headline),
-                    Text(
-                      'What can I help with?',
-                      textAlign: TextAlign.center,
-                      style: headline?.copyWith(color: scheme.onSurfaceVariant),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // Landscape: more width than height, so use two columns.
+          final isWide = constraints.maxWidth > constraints.maxHeight;
+
+          final hero = Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 28),
             child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                for (final s in _suggestions)
-                  _SuggestionRow(
-                    suggestion: s,
-                    onTap: () => onSuggestion(s.text),
-                  ),
+                AssistantLogo(size: isWide ? 88 : 120),
+                SizedBox(height: isWide ? 12 : 20),
+                Text(_greeting(), textAlign: TextAlign.center, style: headline),
+                Text(
+                  'What can I help with?',
+                  textAlign: TextAlign.center,
+                  style: headline?.copyWith(color: scheme.onSurfaceVariant),
+                ),
               ],
             ),
-          ),
-        ],
+          );
+
+          final suggestions = Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final s in _suggestions)
+                _SuggestionRow(
+                  suggestion: s,
+                  onTap: () => onSuggestion(s.text),
+                ),
+            ],
+          );
+
+          final content = isWide
+              ? Row(
+                  children: [
+                    Expanded(child: Center(child: hero)),
+                    Expanded(
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.only(right: 12),
+                          child: suggestions,
+                        ),
+                      ),
+                    ),
+                  ],
+                )
+              : Column(
+                  children: [
+                    Expanded(child: Center(child: hero)),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                      child: suggestions,
+                    ),
+                  ],
+                );
+
+          // Fills the screen when there is room, scrolls when there isn't.
+          return SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: IntrinsicHeight(child: content),
+            ),
+          );
+        },
       ),
     );
   }
