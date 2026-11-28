@@ -43,6 +43,10 @@ class _ChatPageState extends State<ChatPage> {
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_stickToBottom || !_scrollController.hasClients) return;
+
+      // The user is dragging or flinging the list: don't fight them.
+      if (_scrollController.position.isScrollingNotifier.value) return;
+
       _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
     });
   }
@@ -177,71 +181,75 @@ class _ChatPageState extends State<ChatPage> {
           child: Column(
             children: [
               Expanded(
-                child: Stack(
-                  children: [
-                    BlocBuilder<ChatBloc, ChatState>(
-                      builder: (context, state) {
-                        if (state.messages.isEmpty) {
-                          return EmptyChatView(
-                            onSuggestion: (text) => _send(context, text),
-                          );
-                        }
-                        return ListView.builder(
-                          controller: _scrollController,
-                          keyboardDismissBehavior:
-                              ScrollViewKeyboardDismissBehavior.onDrag,
-                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                          itemCount: state.messages.length,
-                          itemBuilder: (context, index) {
-                            final message = state.messages[index];
-                            final isLast = index == state.messages.length - 1;
-                            final isAssistant =
-                                message.role == MessageRole.assistant;
-                            final streamingThis = isLast && state.isStreaming;
-
-                            return MessageBubble(
-                              key: ValueKey(message.id),
-                              message: message,
-                              isWaiting:
-                                  streamingThis &&
-                                  isAssistant &&
-                                  message.text.isEmpty,
-                              showActions:
-                                  isAssistant &&
-                                  message.text.isNotEmpty &&
-                                  !streamingThis,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+                  child: Stack(
+                    children: [
+                      BlocBuilder<ChatBloc, ChatState>(
+                        builder: (context, state) {
+                          if (state.messages.isEmpty) {
+                            return EmptyChatView(
+                              onSuggestion: (text) => _send(context, text),
                             );
-                          },
-                        );
-                      },
-                    ),
-                    Positioned(
-                      bottom: 8,
-                      left: 0,
-                      right: 0,
-                      child: Center(
-                        child: ValueListenableBuilder<bool>(
-                          valueListenable: _showJumpButton,
-                          builder: (context, show, _) {
-                            return IgnorePointer(
-                              ignoring: !show,
-                              child: AnimatedScale(
-                                scale: show ? 1 : 0,
-                                duration: const Duration(milliseconds: 150),
-                                child: IconButton.filledTonal(
-                                  tooltip: 'Scroll to latest',
-                                  onPressed: _jumpToBottom,
-                                  icon: const Icon(
-                                    Icons.arrow_downward_rounded,
+                          }
+                          return ListView.builder(
+                            controller: _scrollController,
+                            keyboardDismissBehavior:
+                                ScrollViewKeyboardDismissBehavior.onDrag,
+                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                            itemCount: state.messages.length,
+                            itemBuilder: (context, index) {
+                              final message = state.messages[index];
+                              final isLast = index == state.messages.length - 1;
+                              final isAssistant =
+                                  message.role == MessageRole.assistant;
+                              final streamingThis = isLast && state.isStreaming;
+
+                              return MessageBubble(
+                                key: ValueKey(message.id),
+                                message: message,
+                                isWaiting:
+                                    streamingThis &&
+                                    isAssistant &&
+                                    message.text.isEmpty,
+                                showActions:
+                                    isAssistant &&
+                                    message.text.isNotEmpty &&
+                                    !streamingThis,
+                              );
+                            },
+                          );
+                        },
+                      ),
+                      Positioned(
+                        bottom: 8,
+                        left: 0,
+                        right: 0,
+                        child: Center(
+                          child: ValueListenableBuilder<bool>(
+                            valueListenable: _showJumpButton,
+                            builder: (context, show, _) {
+                              return IgnorePointer(
+                                ignoring: !show,
+                                child: AnimatedScale(
+                                  scale: show ? 1 : 0,
+                                  duration: const Duration(milliseconds: 150),
+                                  child: IconButton.filledTonal(
+                                    tooltip: 'Scroll to latest',
+                                    onPressed: _jumpToBottom,
+                                    icon: const Icon(
+                                      Icons.arrow_downward_rounded,
+                                    ),
                                   ),
                                 ),
-                              ),
-                            );
-                          },
+                              );
+                            },
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
               // NEW: hint shown when the AI no longer reads the whole chat
