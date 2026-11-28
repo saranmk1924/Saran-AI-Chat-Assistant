@@ -56,29 +56,43 @@ class _UserMessage extends StatelessWidget {
 
     return Align(
       alignment: Alignment.centerRight,
-      child: Container(
-        margin: const EdgeInsets.only(top: 12, bottom: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        constraints: BoxConstraints(
-          maxWidth: MediaQuery.sizeOf(context).width * 0.8,
-        ),
-        decoration: BoxDecoration(
-          color: scheme.primaryContainer,
-          borderRadius: const BorderRadius.only(
-            topLeft: Radius.circular(20),
-            topRight: Radius.circular(20),
-            bottomLeft: Radius.circular(20),
-            bottomRight: Radius.circular(6),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Container(
+            margin: const EdgeInsets.only(top: 12, bottom: 2),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            constraints: BoxConstraints(
+              maxWidth: MediaQuery.sizeOf(context).width * 0.8,
+            ),
+            decoration: BoxDecoration(
+              color: scheme.primaryContainer,
+              borderRadius: const BorderRadius.only(
+                topLeft: Radius.circular(20),
+                topRight: Radius.circular(20),
+                bottomLeft: Radius.circular(20),
+                bottomRight: Radius.circular(6),
+              ),
+            ),
+            child: SelectableText(
+              text,
+              style: TextStyle(
+                color: scheme.onPrimaryContainer,
+                fontSize: 16,
+                height: 1.4,
+              ),
+            ),
           ),
-        ),
-        child: SelectableText(
-          text,
-          style: TextStyle(
-            color: scheme.onPrimaryContainer,
-            fontSize: 16,
-            height: 1.4,
+          IconButton(
+            tooltip: 'Copy',
+            visualDensity: VisualDensity.compact,
+            iconSize: 18,
+            color: scheme.onSurfaceVariant,
+            icon: const Icon(Icons.content_copy_outlined),
+            onPressed: () => _copyText(context, text),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -94,21 +108,6 @@ class _AssistantMessage extends StatelessWidget {
     required this.isWaiting,
     required this.showActions,
   });
-
-  Future<void> _copy(BuildContext context) async {
-    await Clipboard.setData(ClipboardData(text: text));
-    if (!context.mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(
-      const SnackBar(
-        content: Text('Copied to clipboard'),
-        behavior: SnackBarBehavior.floating,
-        margin: EdgeInsets.fromLTRB(16, 0, 16, 96),
-        duration: Duration(seconds: 2),
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -147,7 +146,7 @@ class _AssistantMessage extends StatelessWidget {
                             iconSize: 18,
                             color: scheme.onSurfaceVariant,
                             icon: const Icon(Icons.content_copy_outlined),
-                            onPressed: () => _copy(context),
+                            onPressed: () => _copyText(context, text),
                           ),
                         )
                       : const SizedBox.shrink(),
@@ -337,4 +336,19 @@ class _LinkIconBuilder extends MarkdownElementBuilder {
       ),
     );
   }
+}
+
+Future<void> _copyText(BuildContext context, String text) async {
+  await Clipboard.setData(ClipboardData(text: text));
+  if (!context.mounted) return;
+  final messenger = ScaffoldMessenger.of(context);
+  messenger.hideCurrentSnackBar();
+  messenger.showSnackBar(
+    const SnackBar(
+      content: Text('Copied to clipboard'),
+      behavior: SnackBarBehavior.floating,
+      margin: EdgeInsets.fromLTRB(16, 0, 16, 96),
+      duration: Duration(seconds: 2),
+    ),
+  );
 }

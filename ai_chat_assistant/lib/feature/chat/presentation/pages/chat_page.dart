@@ -140,7 +140,15 @@ class _ChatPageState extends State<ChatPage> {
           listeners: [
             BlocListener<ChatBloc, ChatState>(
               listenWhen: (prev, curr) => prev.messages != curr.messages,
-              listener: (context, state) => _scrollToBottom(),
+              listener: (context, state) {
+                if (state.messages.isEmpty) {
+                  // Nothing to scroll
+                  _stickToBottom = true;
+                  _showJumpButton.value = false;
+                  return;
+                }
+                _scrollToBottom();
+              },
             ),
             BlocListener<ChatBloc, ChatState>(
               listenWhen: (prev, curr) =>
