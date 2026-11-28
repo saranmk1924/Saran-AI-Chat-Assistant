@@ -6,8 +6,8 @@ import 'package:ai_chat_assistant/feature/chat/domain/entity/message_entity.dart
 class ContextWindow {
   ContextWindow._();
 
-  static const maxMessages = 40;
-  static const maxChars = 40000;
+  static const maxMessages = 30;
+  static const maxChars = 30000;
 
   /// Keeps only the most recent part of the conversation that fits the limits.
   /// The newest message is always kept.

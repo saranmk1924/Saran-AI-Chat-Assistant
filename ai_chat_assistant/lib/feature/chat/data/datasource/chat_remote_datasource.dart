@@ -1,10 +1,8 @@
 import 'dart:convert';
 
-// import 'package:ai_chat_assistant/core/config/app_config.dart';
 import 'package:ai_chat_assistant/feature/chat/data/model/message_model.dart';
-import 'package:dio/dio.dart';
 import 'package:ai_chat_assistant/feature/chat/domain/failure/chat_exception.dart';
-import 'package:flutter/material.dart';
+import 'package:dio/dio.dart';
 
 class ChatRemoteDatasource {
   final Dio dio;
@@ -48,7 +46,6 @@ class ChatRemoteDatasource {
         );
       }
     } on DioException catch (e) {
-      debugPrint('Dio error: ${e.type} ${e.response?.statusCode} ${e.message}');
       throw _mapDioException(e);
     } on FormatException {
       throw const ChatException(ChatErrorType.unknown);
@@ -81,12 +78,13 @@ class ChatRemoteDatasource {
   }
 
   ChatErrorType _typeFromStatus(int? code) => switch (code) {
-    429 => ChatErrorType.rateLimit,
-    500 || 502 || 503 || 504 => ChatErrorType.overloaded,
-    401 || 403 => ChatErrorType.invalidKey,
-    404 => ChatErrorType.modelNotFound,
-    _ => ChatErrorType.unknown,
-  };
+        400 => ChatErrorType.badRequest,
+        429 => ChatErrorType.rateLimit,
+        500 || 502 || 503 || 504 => ChatErrorType.overloaded,
+        401 || 403 => ChatErrorType.invalidKey,
+        404 => ChatErrorType.modelNotFound,
+        _ => ChatErrorType.unknown,
+      };
 
   String _extractText(Map<String, dynamic> json) {
     final candidates = json['candidates'] as List<dynamic>?;
