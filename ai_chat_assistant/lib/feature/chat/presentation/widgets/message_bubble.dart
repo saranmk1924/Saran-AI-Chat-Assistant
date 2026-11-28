@@ -115,44 +115,31 @@ class _AssistantMessage extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
-            padding: EdgeInsets.only(top: 2),
-            child: AssistantLogo(),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (isWaiting)
-                  const Padding(
-                    padding: EdgeInsets.only(top: 6),
-                    child: ThinkingIndicator(),
+          const AssistantLogo(),
+          const SizedBox(height: 8),
+          if (isWaiting)
+            const ThinkingIndicator()
+          else
+            _AssistantMarkdown(text: text),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 200),
+            alignment: Alignment.topLeft,
+            child: showActions
+                ? Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: IconButton(
+                      tooltip: 'Copy',
+                      visualDensity: VisualDensity.compact,
+                      iconSize: 18,
+                      color: scheme.onSurfaceVariant,
+                      icon: const Icon(Icons.content_copy_outlined),
+                      onPressed: () => _copyText(context, text),
+                    ),
                   )
-                else
-                  _AssistantMarkdown(text: text),
-                AnimatedSize(
-                  duration: const Duration(milliseconds: 200),
-                  alignment: Alignment.topLeft,
-                  child: showActions
-                      ? Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: IconButton(
-                            tooltip: 'Copy',
-                            visualDensity: VisualDensity.compact,
-                            iconSize: 18,
-                            color: scheme.onSurfaceVariant,
-                            icon: const Icon(Icons.content_copy_outlined),
-                            onPressed: () => _copyText(context, text),
-                          ),
-                        )
-                      : const SizedBox.shrink(),
-                ),
-              ],
-            ),
+                : const SizedBox.shrink(),
           ),
         ],
       ),
