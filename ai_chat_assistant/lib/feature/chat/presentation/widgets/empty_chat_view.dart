@@ -1,4 +1,4 @@
-import 'package:ai_chat_assistant/core/common_widget/gradient_sparkle.dart';
+import 'package:ai_chat_assistant/core/common_widget/assistant_logo.dart';
 import 'package:flutter/material.dart';
 
 class EmptyChatView extends StatelessWidget {
@@ -7,7 +7,10 @@ class EmptyChatView extends StatelessWidget {
   const EmptyChatView({super.key, required this.onSuggestion});
 
   static const _suggestions = <_Suggestion>[
-    _Suggestion(Icons.lightbulb_outline, 'Explain BLoC and Cubit in simple words'),
+    _Suggestion(
+      Icons.lightbulb_outline,
+      'Explain BLoC and Cubit in simple words',
+    ),
     _Suggestion(Icons.compare_arrows, 'Compare REST and GraphQL'),
     _Suggestion(
       Icons.rocket_launch_outlined,
@@ -44,7 +47,7 @@ class EmptyChatView extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const GradientSparkle(size: 40),
+                    const AssistantLogo(size: 120),
                     const SizedBox(height: 20),
                     Text(_greeting(), style: headline),
                     Text(

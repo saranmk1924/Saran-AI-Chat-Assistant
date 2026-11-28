@@ -1,6 +1,6 @@
-import 'package:ai_chat_assistant/core/common_widget/gradient_sparkle.dart';
+import 'package:ai_chat_assistant/core/common_widget/assistant_logo.dart';
 import 'package:ai_chat_assistant/feature/chat/domain/entity/message_entity.dart';
-import 'package:ai_chat_assistant/feature/chat/presentation/widgets/typing_indicator.dart';
+import 'package:ai_chat_assistant/feature/chat/presentation/widgets/thinking_indicator.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
@@ -121,7 +121,7 @@ class _AssistantMessage extends StatelessWidget {
         children: [
           const Padding(
             padding: EdgeInsets.only(top: 2),
-            child: GradientSparkle(size: 20),
+            child: AssistantLogo(),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -129,9 +129,9 @@ class _AssistantMessage extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (isWaiting)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: TypingIndicator(color: scheme.onSurfaceVariant),
+                  const Padding(
+                    padding: EdgeInsets.only(top: 6),
+                    child: ThinkingIndicator(),
                   )
                 else
                   _AssistantMarkdown(text: text),
@@ -229,11 +229,7 @@ class _AssistantMarkdown extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
-    final body = TextStyle(
-      color: scheme.onSurface,
-      fontSize: 16,
-      height: 1.55,
-    );
+    final body = TextStyle(color: scheme.onSurface, fontSize: 16, height: 1.55);
 
     final linkColor = theme.brightness == Brightness.dark
         ? const Color(0xFF7CC4FF)
