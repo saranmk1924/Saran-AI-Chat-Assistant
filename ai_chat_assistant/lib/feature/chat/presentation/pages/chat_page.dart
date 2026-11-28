@@ -6,6 +6,7 @@ import 'package:ai_chat_assistant/feature/chat/presentation/bloc/chat_state.dart
 import 'package:ai_chat_assistant/feature/chat/presentation/widgets/chat_input_bar.dart';
 import 'package:ai_chat_assistant/feature/chat/presentation/widgets/context_notice.dart';
 import 'package:ai_chat_assistant/feature/chat/presentation/widgets/empty_chat_view.dart';
+import 'package:ai_chat_assistant/feature/chat/presentation/widgets/glowing_avatar.dart';
 import 'package:ai_chat_assistant/feature/chat/presentation/widgets/message_bubble.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -96,23 +97,14 @@ class _ChatPageState extends State<ChatPage> {
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: AppBar(
+          toolbarHeight: 68,
           titleSpacing: 20,
           title: Row(
             children: [
-              Container(
-                padding: const EdgeInsets.all(1.5),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: theme.colorScheme.primary.withValues(alpha: 0.7),
-                    width: 1.2,
-                  ),
-                ),
-                child: const CircleAvatar(
-                  radius: 18,
-                  backgroundColor: Colors.transparent,
-                  backgroundImage: AssetImage('assets/app_icon.png'),
-                ),
+              BlocBuilder<ChatBloc, ChatState>(
+                buildWhen: (prev, curr) => prev.isStreaming != curr.isStreaming,
+                builder: (context, state) =>
+                    GlowingAvatar(isActive: state.isStreaming),
               ),
               const SizedBox(width: 10),
               Text(
