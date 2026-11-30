@@ -5,17 +5,19 @@ import 'package:ai_chat_assistant/feature/chat/presentation/widgets/thinking_ind
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:markdown/markdown.dart' as md;
+import 'package:url_launcher/url_launcher.dart';
 
 class MessageBubble extends StatelessWidget {
   final MessageEntity message;
+  final bool isStreaming;
   final bool isWaiting;
   final bool showActions;
 
   const MessageBubble({
     super.key,
     required this.message,
+    this.isStreaming = false,
     this.isWaiting = false,
     this.showActions = false,
   });
@@ -39,6 +41,7 @@ class MessageBubble extends StatelessWidget {
           ? _UserMessage(text: message.text)
           : _AssistantMessage(
               text: message.text,
+              isStreaming: isStreaming,
               isWaiting: isWaiting,
               showActions: showActions,
             ),
@@ -101,11 +104,13 @@ class _UserMessage extends StatelessWidget {
 
 class _AssistantMessage extends StatelessWidget {
   final String text;
+  final bool isStreaming;
   final bool isWaiting;
   final bool showActions;
 
   const _AssistantMessage({
     required this.text,
+    required this.isStreaming,
     required this.isWaiting,
     required this.showActions,
   });
@@ -124,7 +129,7 @@ class _AssistantMessage extends StatelessWidget {
           if (isWaiting)
             const ThinkingIndicator()
           else
-            _AssistantMarkdown(text: text),
+            _AssistantMarkdown(text: text, isStreaming: isStreaming),
           AnimatedSize(
             duration: const Duration(milliseconds: 200),
             alignment: Alignment.topLeft,
@@ -150,11 +155,41 @@ class _AssistantMessage extends StatelessWidget {
 
 class _AssistantMarkdown extends StatelessWidget {
   final String text;
+  final bool isStreaming;
 
-  const _AssistantMarkdown({required this.text});
+  const _AssistantMarkdown({required this.text, this.isStreaming = false});
 
   // Matches [label](url) but not images, which look like ![alt](url).
   static final _linkPattern = RegExp(r'(?<!!)\[([^\]]+)\]\(([^)\s]+)\)');
+
+  static final _horizontalRuleLine = RegExp(
+    r'^\s{0,3}(?:(?:-+\s*){3,}|(?:\*+\s*){3,}|(?:_+\s*){3,})$',
+  );
+
+  static String _sanitizeForStreaming(
+    String source, {
+    required bool isStreaming,
+  }) {
+    if (!isStreaming) return source;
+
+    final lines = source.split('\n');
+    var inFence = false;
+    final cleaned = <String>[];
+
+    for (final line in lines) {
+      if (line.trimLeft().startsWith('```')) {
+        inFence = !inFence;
+        cleaned.add(line);
+        continue;
+      }
+      if (!inFence && _horizontalRuleLine.hasMatch(line)) {
+        // Avoid flashing a horizontal divider until the stream finishes.
+        continue;
+      }
+      cleaned.add(line);
+    }
+    return cleaned.join('\n');
+  }
 
   /// Adds a marker after every link (outside code blocks) and returns the
   /// link targets, so the icon can open the right one when tapped.
@@ -253,7 +288,8 @@ class _AssistantMarkdown extends StatelessWidget {
       ),
     );
 
-    final prepared = _addLinkMarkers(text);
+    final displayText = _sanitizeForStreaming(text, isStreaming: isStreaming);
+    final prepared = _addLinkMarkers(displayText);
 
     return SelectionArea(
       child: MarkdownBody(

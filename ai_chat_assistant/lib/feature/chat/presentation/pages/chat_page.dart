@@ -55,11 +55,13 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_stickToBottom || !_scrollController.hasClients) return;
-
-      // The user is dragging or flinging the list: don't fight them.
       if (_scrollController.position.isScrollingNotifier.value) return;
 
-      _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
+      final maxExtent = _scrollController.position.maxScrollExtent;
+      final current = _scrollController.offset;
+      if ((maxExtent - current).abs() < 1.0) return;
+
+      _scrollController.jumpTo(maxExtent);
     });
   }
 
@@ -260,9 +262,11 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                                   message.role == MessageRole.assistant;
                               final streamingThis = isLast && state.isStreaming;
 
+                              // In ChatPage ListView.builder:
                               return MessageBubble(
                                 key: ValueKey(message.id),
                                 message: message,
+                                isStreaming: streamingThis && isAssistant,
                                 isWaiting:
                                     streamingThis &&
                                     isAssistant &&
