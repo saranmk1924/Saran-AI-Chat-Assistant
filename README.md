@@ -189,6 +189,7 @@ The tests use a fake repository, so they need no key, network or device.
 
 - [x] Streaming chat, error handling, local history, tests
 - [x] Serverless proxy so the API key never ships in the app
+- [ ] Safe public web hosting: live streaming on web and sign-in with per-user limits
 - [ ] Summarizer and content-generator modes with structured JSON output
 - [ ] Document Q&A with RAG (chunking, embeddings, vector search)
 - [ ] Personal assistant with memory and tools

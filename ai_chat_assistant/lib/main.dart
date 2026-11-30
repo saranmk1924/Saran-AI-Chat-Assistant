@@ -11,6 +11,7 @@ import 'package:ai_chat_assistant/feature/chat/presentation/bloc/chat_bloc.dart'
 import 'package:ai_chat_assistant/feature/chat/presentation/bloc/chat_event.dart';
 // import 'package:ai_chat_assistant/feature/chat/presentation/pages/chat_page.dart';
 import 'package:ai_chat_assistant/feature/splash/splash.dart';
+import 'package:flutter/foundation.dart';
 // import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -61,14 +62,39 @@ Future<void> main() async {
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
+  // Web only: on big screens text looks small, so it is enlarged a little.
+  static const _webTextScale = 1.15;
+  static const _webWideBreakpoint = 700.0;
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Saran AI',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
+      // Web and desktop default to smaller buttons and tighter spacing.
+      // These two settings make every platform use the Android sizes.
+      theme: AppTheme.light.copyWith(
+        visualDensity: VisualDensity.standard,
+        materialTapTargetSize: MaterialTapTargetSize.padded,
+      ),
+      darkTheme: AppTheme.dark.copyWith(
+        visualDensity: VisualDensity.standard,
+        materialTapTargetSize: MaterialTapTargetSize.padded,
+      ),
       themeMode: ThemeMode.dark,
+      builder: (context, child) {
+        if (!kIsWeb) return child!; // Android and iOS are left untouched.
+
+        final media = MediaQuery.of(context);
+        final scale = media.size.width >= _webWideBreakpoint
+            ? _webTextScale
+            : 1.0;
+
+        return MediaQuery(
+          data: media.copyWith(textScaler: TextScaler.linear(scale)),
+          child: child!,
+        );
+      },
       home: BlocProvider(
         create: (_) =>
             serviceLocator<ChatBloc>()..add(const LoadHistoryEvent()),

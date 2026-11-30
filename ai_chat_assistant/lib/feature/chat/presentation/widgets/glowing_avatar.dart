@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:ai_chat_assistant/core/config/app_assets.dart';
 import 'package:flutter/material.dart';
 
 /// App bar avatar that glows while the AI is thinking or responding.
@@ -62,12 +63,16 @@ class _GlowingAvatarState extends State<GlowingAvatar>
 
     return AnimatedBuilder(
       animation: Listenable.merge([_spin, _fade]),
-      child: const Padding(
-        padding: EdgeInsets.all(3),
-        child: CircleAvatar(
-          radius: 18,
-          backgroundColor: Colors.transparent,
-          backgroundImage: AssetImage('assets/app_icon.png'),
+      child: Padding(
+        padding: const EdgeInsets.all(3),
+        child: ClipOval(
+          child: Image.asset(
+            AppAssets.logoSmall,
+            width: 36,
+            height: 36,
+            fit: BoxFit.cover,
+            filterQuality: FilterQuality.medium,
+          ),
         ),
       ),
       builder: (context, child) {

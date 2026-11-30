@@ -18,6 +18,10 @@ class EmptyChatView extends StatelessWidget {
     ),
   ];
 
+  // On big screens the content stays in a column of this width.
+  static const _maxContentWidth = 720.0;
+  static const _desktopSuggestionMaxWidth = 460.0;
+
   String _greeting() {
     final hour = DateTime.now().hour;
     if (hour < 12) return 'Good morning';
@@ -40,16 +44,27 @@ class EmptyChatView extends StatelessWidget {
       builder: (context, t, child) => Opacity(opacity: t, child: child),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          // Landscape: more width than height, so use two columns.
-          final isWide = constraints.maxWidth > constraints.maxHeight;
+          // Two columns only when the area is short AND wider than tall
+          // (a phone held sideways). A desktop window is tall enough for
+          // the normal layout.
+          final isTwoColumn =
+              constraints.maxWidth > constraints.maxHeight &&
+              constraints.maxHeight < 480;
+
+          final isDesktopWidth = constraints.maxWidth >= 700 && !isTwoColumn;
+
+          // A bigger logo only on large screens (never on phones).
+          final isLargeScreen =
+              constraints.maxWidth >= 700 && constraints.maxHeight >= 700;
+          final logoSize = isTwoColumn ? 88.0 : (isLargeScreen ? 140.0 : 120.0);
 
           final hero = Padding(
             padding: const EdgeInsets.symmetric(horizontal: 28),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                AssistantLogo(size: isWide ? 88 : 120),
-                SizedBox(height: isWide ? 12 : 20),
+                AssistantLogo(size: logoSize),
+                SizedBox(height: isTwoColumn ? 12 : 20),
                 Text(_greeting(), textAlign: TextAlign.center, style: headline),
                 Text(
                   'What can I help with?',
@@ -60,18 +75,33 @@ class EmptyChatView extends StatelessWidget {
             ),
           );
 
-          final suggestions = Column(
+          final suggestionsList = Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: isDesktopWidth
+                ? CrossAxisAlignment.center
+                : CrossAxisAlignment.stretch,
             children: [
               for (final s in _suggestions)
                 _SuggestionRow(
                   suggestion: s,
+                  centered: isDesktopWidth,
                   onTap: () => onSuggestion(s.text),
                 ),
             ],
           );
 
-          final content = isWide
+          final suggestions = isDesktopWidth
+              ? Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: _desktopSuggestionMaxWidth,
+                    ),
+                    child: suggestionsList,
+                  ),
+                )
+              : suggestionsList;
+
+          final content = isTwoColumn
               ? Row(
                   children: [
                     Expanded(child: Center(child: hero)),
@@ -95,11 +125,19 @@ class EmptyChatView extends StatelessWidget {
                   ],
                 );
 
-          // Fills the screen when there is room, scrolls when there isn't.
-          return SingleChildScrollView(
+          // Centered column on big screens; fills the width on phones.
+          return Center(
             child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxHeight),
-              child: IntrinsicHeight(child: content),
+              constraints: BoxConstraints(
+                maxWidth: isTwoColumn ? double.infinity : _maxContentWidth,
+              ),
+              // Fills the screen when there is room, scrolls when there isn't.
+              child: SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                  child: IntrinsicHeight(child: content),
+                ),
+              ),
             ),
           );
         },
@@ -117,9 +155,14 @@ class _Suggestion {
 
 class _SuggestionRow extends StatelessWidget {
   final _Suggestion suggestion;
+  final bool centered;
   final VoidCallback onTap;
 
-  const _SuggestionRow({required this.suggestion, required this.onTap});
+  const _SuggestionRow({
+    required this.suggestion,
+    required this.onTap,
+    this.centered = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -133,6 +176,10 @@ class _SuggestionRow extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: Row(
+            mainAxisSize: centered ? MainAxisSize.min : MainAxisSize.max,
+            mainAxisAlignment: centered
+                ? MainAxisAlignment.center
+                : MainAxisAlignment.start,
             children: [
               Icon(
                 suggestion.icon,
@@ -140,9 +187,21 @@ class _SuggestionRow extends StatelessWidget {
                 color: theme.colorScheme.onSurfaceVariant,
               ),
               const SizedBox(width: 16),
-              Expanded(
-                child: Text(suggestion.text, style: theme.textTheme.bodyLarge),
-              ),
+              if (centered)
+                Flexible(
+                  child: Text(
+                    suggestion.text,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyLarge,
+                  ),
+                )
+              else
+                Expanded(
+                  child: Text(
+                    suggestion.text,
+                    style: theme.textTheme.bodyLarge,
+                  ),
+                ),
             ],
           ),
         ),

@@ -1,4 +1,5 @@
 import 'package:ai_chat_assistant/core/common_widget/chat_background.dart';
+import 'package:ai_chat_assistant/core/config/app_assets.dart';
 import 'package:ai_chat_assistant/feature/chat/presentation/bloc/chat_bloc.dart';
 import 'package:ai_chat_assistant/feature/chat/presentation/bloc/chat_event.dart';
 import 'package:ai_chat_assistant/feature/chat/presentation/pages/chat_page.dart';
@@ -87,9 +88,14 @@ class _SplashPageState extends State<SplashPage> {
                             ),
                           ],
                         ),
-                        child: const CircleAvatar(
-                          radius: 76,
-                          backgroundImage: AssetImage('assets/app_icon.png'),
+                        child: ClipOval(
+                          child: Image.asset(
+                            AppAssets.logoLarge,
+                            width: 152,
+                            height: 152,
+                            fit: BoxFit.cover,
+                            filterQuality: FilterQuality.medium,
+                          ),
                         ),
                       ),
                     ),

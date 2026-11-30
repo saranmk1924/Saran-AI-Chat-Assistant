@@ -1,3 +1,4 @@
+import 'package:ai_chat_assistant/core/config/app_assets.dart';
 import 'package:flutter/material.dart';
 
 /// Small round app logo shown at the start of every assistant reply.
@@ -16,7 +17,7 @@ class AssistantLogo extends StatelessWidget {
 
     // Space taken on each side by the ring and the gap inside it.
     const inset = _ringWidth + _gap;
-    final imageRadius = (size - inset * 2) / 2;
+    final imageSize = size - inset * 2;
 
     return Container(
       width: size,
@@ -29,10 +30,14 @@ class AssistantLogo extends StatelessWidget {
           width: _ringWidth,
         ),
       ),
-      child: CircleAvatar(
-        radius: imageRadius,
-        backgroundColor: Colors.transparent,
-        backgroundImage: const AssetImage('assets/app_icon.png'),
+      child: ClipOval(
+        child: Image.asset(
+          AppAssets.logoFor(imageSize),
+          width: imageSize,
+          height: imageSize,
+          fit: BoxFit.cover,
+          filterQuality: FilterQuality.medium,
+        ),
       ),
     );
   }

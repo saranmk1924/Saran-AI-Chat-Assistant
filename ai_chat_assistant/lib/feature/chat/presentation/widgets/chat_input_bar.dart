@@ -18,6 +18,9 @@ class ChatInputBar extends StatefulWidget {
 }
 
 class _ChatInputBarState extends State<ChatInputBar> {
+  // Height of the round send button, and the minimum height of the text area.
+  static const _buttonSize = 48.0;
+
   final _controller = TextEditingController();
   final _focusNode = FocusNode();
 
@@ -47,6 +50,15 @@ class _ChatInputBarState extends State<ChatInputBar> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final focused = _focusNode.hasFocus;
+
+    // Height of one line of text after the text scale is applied
+    // (larger on web). The padding keeps one line as tall as the send
+    // button. On Android the result is 12.
+    final bodyStyle = theme.textTheme.bodyLarge;
+    final lineHeight =
+        MediaQuery.textScalerOf(context).scale(bodyStyle?.fontSize ?? 16) *
+        (bodyStyle?.height ?? 1.5);
+    final verticalPadding = ((_buttonSize - lineHeight) / 2).clamp(0.0, 12.0);
 
     return SafeArea(
       child: Padding(
@@ -78,28 +90,38 @@ class _ChatInputBarState extends State<ChatInputBar> {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: TextField(
-                    controller: _controller,
-                    focusNode: _focusNode,
-                    minLines: 1,
-                    maxLines: 5,
-                    maxLength: 10000,
-                    keyboardType: TextInputType.multiline,
-                    textCapitalization: TextCapitalization.sentences,
-                    style: theme.textTheme.bodyLarge,
-                    decoration: InputDecoration(
-                      hintText: 'Ask anything',
-                      hintStyle: theme.textTheme.bodyLarge?.copyWith(
-                        color: scheme.onSurfaceVariant.withValues(alpha: 0.65),
+                // At least as tall as the button, with one line of text
+                // centered in it. More lines make it grow upwards.
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: _buttonSize),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(vertical: verticalPadding),
+                      child: TextField(
+                        controller: _controller,
+                        focusNode: _focusNode,
+                        minLines: 1,
+                        maxLines: 5,
+                        maxLength: 10000,
+                        keyboardType: TextInputType.multiline,
+                        textCapitalization: TextCapitalization.sentences,
+                        style: theme.textTheme.bodyLarge,
+                        decoration: InputDecoration(
+                          hintText: 'Ask anything',
+                          hintStyle: theme.textTheme.bodyLarge?.copyWith(
+                            color: scheme.onSurfaceVariant.withValues(
+                              alpha: 0.65,
+                            ),
+                          ),
+                          border: InputBorder.none,
+                          counterText: '',
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          isDense: true,
+                          contentPadding: EdgeInsets.zero,
+                        ),
                       ),
-                      border: InputBorder.none,
-                      counterText: '',
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      isDense: true,
-                      contentPadding: EdgeInsets.zero,
                     ),
                   ),
                 ),
@@ -111,9 +133,12 @@ class _ChatInputBarState extends State<ChatInputBar> {
                   final canSend = value.text.trim().isNotEmpty;
                   final active = widget.isStreaming || canSend;
 
+                  // A fixed 48 x 48 circle, whatever the platform's default
+                  // button size is.
                   return AnimatedContainer(
                     duration: const Duration(milliseconds: 200),
-                    margin: const EdgeInsets.only(bottom: 0),
+                    width: _buttonSize,
+                    height: _buttonSize,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: active
@@ -122,21 +147,23 @@ class _ChatInputBarState extends State<ChatInputBar> {
                               alpha: 0.35,
                             ),
                     ),
-                    child: IconButton(
-                      onPressed: widget.isStreaming
-                          ? widget.onStop
-                          : (canSend ? _submit : null),
-                      color: scheme.onPrimary,
-                      disabledColor: scheme.onSurfaceVariant.withValues(
-                        alpha: 0.45,
-                      ),
-                      icon: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 150),
-                        child: Icon(
-                          widget.isStreaming
-                              ? Icons.stop_rounded
-                              : Icons.arrow_upward_rounded,
-                          key: ValueKey(widget.isStreaming),
+                    child: Center(
+                      child: IconButton(
+                        onPressed: widget.isStreaming
+                            ? widget.onStop
+                            : (canSend ? _submit : null),
+                        color: scheme.onPrimary,
+                        disabledColor: scheme.onSurfaceVariant.withValues(
+                          alpha: 0.45,
+                        ),
+                        icon: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 150),
+                          child: Icon(
+                            widget.isStreaming
+                                ? Icons.stop_rounded
+                                : Icons.arrow_upward_rounded,
+                            key: ValueKey(widget.isStreaming),
+                          ),
                         ),
                       ),
                     ),
