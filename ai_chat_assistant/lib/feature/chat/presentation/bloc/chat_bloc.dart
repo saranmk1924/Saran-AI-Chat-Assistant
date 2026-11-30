@@ -50,9 +50,20 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
   ) async {
     try {
       final messages = await getHistoryUsecase();
-      if (messages.isNotEmpty && state.messages.isEmpty) {
-        emit(state.copyWith(messages: messages, status: ChatStatus.success));
-      }
+      if (messages.isEmpty || state.messages.isNotEmpty) return;
+
+      // A saved chat that ends with the user's message never got an answer.
+      final unanswered = messages.last.role == MessageRole.user;
+      emit(
+        state.copyWith(
+          messages: messages,
+          status: unanswered ? ChatStatus.failure : ChatStatus.success,
+          errorMessage: unanswered
+              ? 'Your last message did not get a reply.'
+              : null,
+          canRetry: unanswered,
+        ),
+      );
     } catch (_) {
       // Unreadable history: start with an empty chat.
     }

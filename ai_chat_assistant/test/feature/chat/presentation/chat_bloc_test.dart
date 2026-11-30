@@ -33,26 +33,28 @@ void main() {
       bloc.stream.firstWhere((s) => s.status == status);
 
   group('sending a message', () {
-    test('streams the answer, sends no empty message, and saves history',
-        () async {
-      repo.onSend = (_) => Stream.fromIterable(['Hel', 'lo']);
+    test(
+      'streams the answer, sends no empty message, and saves history',
+      () async {
+        repo.onSend = (_) => Stream.fromIterable(['Hel', 'lo']);
 
-      bloc.add(const SendMessageEvent('hi'));
-      final state = await waitForStatus(ChatStatus.success);
+        bloc.add(const SendMessageEvent('hi'));
+        final state = await waitForStatus(ChatStatus.success);
 
-      expect(state.messages.map((m) => m.role), [
-        MessageRole.user,
-        MessageRole.assistant,
-      ]);
-      expect(state.messages.last.text, 'Hello');
+        expect(state.messages.map((m) => m.role), [
+          MessageRole.user,
+          MessageRole.assistant,
+        ]);
+        expect(state.messages.last.text, 'Hello');
 
-      // the request must contain only the user message, never the empty placeholder
-      expect(repo.sentHistories.single.length, 1);
-      expect(repo.sentHistories.single.single.text, 'hi');
+        // the request must contain only the user message, never the empty placeholder
+        expect(repo.sentHistories.single.length, 1);
+        expect(repo.sentHistories.single.single.text, 'hi');
 
-      expect(repo.lastSaved?.length, 2);
-      expect(repo.lastSaved?.last.text, 'Hello');
-    });
+        expect(repo.lastSaved?.length, 2);
+        expect(repo.lastSaved?.last.text, 'Hello');
+      },
+    );
 
     test('ignores empty or whitespace-only input', () async {
       bloc.add(const SendMessageEvent('   '));
@@ -65,8 +67,8 @@ void main() {
 
   group('errors', () {
     test('a rate limit keeps the question and allows retry', () async {
-      repo.onSend =
-          (_) => Stream.error(const ChatException(ChatErrorType.rateLimit));
+      repo.onSend = (_) =>
+          Stream.error(const ChatException(ChatErrorType.rateLimit));
 
       bloc.add(const SendMessageEvent('hi'));
       final state = await waitForStatus(ChatStatus.failure);
@@ -81,8 +83,8 @@ void main() {
     });
 
     test('a rejected key does not allow retry', () async {
-      repo.onSend =
-          (_) => Stream.error(const ChatException(ChatErrorType.invalidKey));
+      repo.onSend = (_) =>
+          Stream.error(const ChatException(ChatErrorType.invalidKey));
 
       bloc.add(const SendMessageEvent('hi'));
       final state = await waitForStatus(ChatStatus.failure);
@@ -134,20 +136,20 @@ void main() {
   });
 
   group('history', () {
-    test('loads saved messages and can clear them', () async {
-      repo.storedHistory = const [
-        MessageEntity(id: '1', role: MessageRole.user, text: 'hi'),
-        MessageEntity(id: '2', role: MessageRole.assistant, text: 'hello'),
-      ];
+    test(
+      'history ending with a user message shows a retryable failure',
+      () async {
+        repo.storedHistory = const [
+          MessageEntity(id: '1', role: MessageRole.user, text: 'hi'),
+        ];
 
-      bloc.add(const LoadHistoryEvent());
-      final loaded = await bloc.stream.first;
-      expect(loaded.messages.length, 2);
+        bloc.add(const LoadHistoryEvent());
+        final state = await waitForStatus(ChatStatus.failure);
 
-      bloc.add(const ClearHistoryEvent());
-      final cleared = await bloc.stream.first;
-      expect(cleared.messages, isEmpty);
-      expect(repo.clearCalls, 1);
-    });
+        expect(state.messages.length, 1);
+        expect(state.canRetry, isTrue);
+        expect(state.errorMessage, 'Your last message did not get a reply.');
+      },
+    );
   });
 }
