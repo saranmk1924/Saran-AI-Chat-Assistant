@@ -25,125 +25,171 @@ const MAX_MESSAGES = 40;
 const MAX_TOTAL_CHARS = 40000;
 const HEADER_TIMEOUT_MS = 15000;
 
+// Websites allowed to call this Worker from a browser.
+// Phone apps send no Origin header, so this list does not affect them.
+// When you host the web app, add its address here, for example:
+// 'https://your-app.pages.dev'
+const ALLOWED_ORIGINS = [];
+
+// Flutter's local dev server runs on http://localhost:<random port>.
+const LOCAL_DEV_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+
+function isAllowedOrigin(origin) {
+  return ALLOWED_ORIGINS.includes(origin) || LOCAL_DEV_ORIGIN.test(origin);
+}
+
+function corsHeaders(origin) {
+  return {
+    'Access-Control-Allow-Origin': origin,
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, x-app-token',
+    'Access-Control-Max-Age': '86400',
+    Vary: 'Origin',
+  };
+}
+
+// Adds CORS headers to a response (streaming bodies are kept as they are).
+function withCors(response, origin) {
+  if (!origin) return response;
+  const out = new Response(response.body, response);
+  for (const [name, value] of Object.entries(corsHeaders(origin))) {
+    out.headers.set(name, value);
+  }
+  return out;
+}
+
 function json(body, status) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "Content-Type": "application/json" },
+    headers: { 'Content-Type': 'application/json' },
   });
 }
 
 function validate(body) {
   if (!body || !Array.isArray(body.messages) || body.messages.length === 0) {
-    return "messages must be a non-empty array";
+    return 'messages must be a non-empty array';
   }
-  if (body.messages.length > MAX_MESSAGES) return "too many messages";
+  if (body.messages.length > MAX_MESSAGES) return 'too many messages';
 
   let total = 0;
   for (const m of body.messages) {
-    if (!m || (m.role !== "user" && m.role !== "assistant"))
-      return "invalid role";
-    if (typeof m.text !== "string" || m.text.trim() === "") return "empty text";
+    if (!m || (m.role !== 'user' && m.role !== 'assistant')) return 'invalid role';
+    if (typeof m.text !== 'string' || m.text.trim() === '') return 'empty text';
     total += m.text.length;
   }
-  if (total > MAX_TOTAL_CHARS) return "conversation too long";
-  if (body.messages[body.messages.length - 1].role !== "user") {
-    return "last message must be from the user";
+  if (total > MAX_TOTAL_CHARS) return 'conversation too long';
+  if (body.messages[body.messages.length - 1].role !== 'user') {
+    return 'last message must be from the user';
   }
   return null;
 }
 
 function toGeminiContents(messages) {
   return messages.map((m) => ({
-    role: m.role === "assistant" ? "model" : "user",
+    role: m.role === 'assistant' ? 'model' : 'user',
     parts: [{ text: m.text }],
   }));
 }
 
-export default {
-  async fetch(request, env) {
-    if (request.method !== "POST") {
-      return json({ error: "method_not_allowed" }, 405);
-    }
+async function handle(request, env) {
+  if (request.method !== 'POST') {
+    return json({ error: 'method_not_allowed' }, 405);
+  }
 
-    if (
-      !env.APP_TOKEN ||
-      request.headers.get("x-app-token") !== env.APP_TOKEN
-    ) {
-      return json({ error: "unauthorized" }, 401);
-    }
+  if (!env.APP_TOKEN || request.headers.get('x-app-token') !== env.APP_TOKEN) {
+    return json({ error: 'unauthorized' }, 401);
+  }
 
-    let body;
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: 'invalid_json' }, 400);
+  }
+
+  const problem = validate(body);
+  if (problem) {
+    // Log the reason and the size only, never the message text.
+    console.log(
+      `validation_failed reason="${problem}" messages=${
+        Array.isArray(body?.messages) ? body.messages.length : 'n/a'
+      }`,
+    );
+    return json({ error: problem }, 400);
+  }
+
+  const payload = JSON.stringify({
+    system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
+    contents: toGeminiContents(body.messages),
+  });
+
+  let upstream;
+  for (const model of MODELS) {
+    const started = Date.now();
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), HEADER_TIMEOUT_MS);
+
     try {
-      body = await request.json();
-    } catch {
-      return json({ error: "invalid_json" }, 400);
+      upstream = await fetch(geminiUrl(model), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': env.GEMINI_API_KEY,
+        },
+        body: payload,
+        signal: controller.signal,
+      });
+    } catch (e) {
+      console.log(`model=${model} no response within ${HEADER_TIMEOUT_MS}ms`);
+      upstream = null;
+      continue;
+    } finally {
+      clearTimeout(timer);
     }
 
-    const problem = validate(body);
-    if (problem) {
-      // Log the reason and the size only, never the message text.
-      console.log(
-        `validation_failed reason="${problem}" messages=${
-          Array.isArray(body?.messages) ? body.messages.length : "n/a"
-        }`,
-      );
-      return json({ error: problem }, 400);
-    }
-
-    const payload = JSON.stringify({
-      system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
-      contents: toGeminiContents(body.messages),
-    });
-
-    let upstream;
-    for (const model of MODELS) {
-      const started = Date.now();
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), HEADER_TIMEOUT_MS);
-
-      try {
-        upstream = await fetch(geminiUrl(model), {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-goog-api-key": env.GEMINI_API_KEY,
-          },
-          body: payload,
-          signal: controller.signal,
-        });
-      } catch (e) {
-        console.log(`model=${model} no response within ${HEADER_TIMEOUT_MS}ms`);
-        upstream = null;
-        continue;
-      } finally {
-        clearTimeout(timer);
-      }
-
-      console.log(
-        `model=${model} status=${upstream.status} start_ms=${Date.now() - started}`,
-      );
-
-      if (!upstream.ok) {
-        const detail = (await upstream.clone().text()).slice(0, 300);
-        console.log(`model=${model} error_body=${detail}`);
-      }
-
-      const retryable = [503, 404, 429].includes(upstream.status);
-      if (!retryable) break;
-      await upstream.body?.cancel();
-    }
-
-    if (!upstream) return json({ error: "upstream_timeout" }, 504);
+    console.log(
+      `model=${model} status=${upstream.status} start_ms=${Date.now() - started}`,
+    );
 
     if (!upstream.ok) {
-      return json({ error: "upstream_error" }, upstream.status);
+      const detail = (await upstream.clone().text()).slice(0, 300);
+      console.log(`model=${model} error_body=${detail}`);
     }
 
-    return new Response(upstream.body, {
-      headers: {
-        "Content-Type": "text/event-stream",
-        "Cache-Control": "no-cache",
-      },
-    });
+    const retryable = [503, 404, 429].includes(upstream.status);
+    if (!retryable) break;
+    await upstream.body?.cancel();
+  }
+
+  if (!upstream) return json({ error: 'upstream_timeout' }, 504);
+
+  if (!upstream.ok) {
+    return json({ error: 'upstream_error' }, upstream.status);
+  }
+
+  return new Response(upstream.body, {
+    headers: {
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-cache',
+    },
+  });
+}
+
+export default {
+  async fetch(request, env) {
+    const origin = request.headers.get('Origin');
+
+    // A browser page from a website we don't know: refuse.
+    if (origin && !isAllowedOrigin(origin)) {
+      console.log(`blocked origin=${origin}`);
+      return json({ error: 'origin_not_allowed' }, 403);
+    }
+
+    // The browser's "may I?" check before the real request.
+    if (request.method === 'OPTIONS') {
+      return new Response(null, { status: 204, headers: corsHeaders(origin) });
+    }
+
+    return withCors(await handle(request, env), origin);
   },
 };

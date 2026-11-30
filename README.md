@@ -18,13 +18,13 @@ A Flutter chat app powered by the Google Gemini API, routed through a small serv
 
 ![Empty Chat Landscape](ai_chat_assistant/assets/app_screenshots/empty_chat_landscape.jpg)
 
-### Chat Portrait
-
-![Chat Portrait](ai_chat_assistant/assets/app_screenshots/chat_portrait_1.jpg)
-
 ### Chat Landscape
 
 ![Chat Landscape](ai_chat_assistant/assets/app_screenshots/chat_landscape_1.jpg)
+
+### Chat Portrait
+
+![Chat Portrait](ai_chat_assistant/assets/app_screenshots/chat_portrait_1.jpg)
 
 ### Chat Portrait
 
