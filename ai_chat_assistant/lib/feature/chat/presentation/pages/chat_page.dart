@@ -1,3 +1,4 @@
+import 'package:ai_chat_assistant/core/common_widget/app_snackbar.dart';
 import 'package:ai_chat_assistant/core/common_widget/chat_background.dart';
 import 'package:ai_chat_assistant/feature/chat/domain/entity/message_entity.dart';
 import 'package:ai_chat_assistant/feature/chat/presentation/bloc/chat_bloc.dart';
@@ -230,25 +231,15 @@ class _ChatPageState extends State<ChatPage> {
                   prev.status != curr.status &&
                   curr.status == ChatStatus.failure,
               listener: (context, state) {
-                final messenger = ScaffoldMessenger.of(context);
-                messenger.hideCurrentSnackBar();
-                messenger.showSnackBar(
-                  SnackBar(
-                    behavior: SnackBarBehavior.floating,
-                    margin: const EdgeInsets.fromLTRB(16, 0, 16, 96),
-                    content: Text(
-                      state.errorMessage ?? 'Something went wrong.',
-                    ),
-                    duration: const Duration(seconds: 6),
-                    action: state.canRetry
-                        ? SnackBarAction(
-                            label: 'Retry',
-                            onPressed: () => context.read<ChatBloc>().add(
-                              const RetryEvent(),
-                            ),
-                          )
-                        : null,
-                  ),
+                AppSnackBar.show(
+                  context,
+                  message: state.errorMessage ?? 'Something went wrong.',
+                  icon: Icons.error_outline_rounded,
+                  duration: const Duration(seconds: 6),
+                  actionLabel: state.canRetry ? 'Retry' : null,
+                  onAction: state.canRetry
+                      ? () => context.read<ChatBloc>().add(const RetryEvent())
+                      : null,
                 );
               },
             ),

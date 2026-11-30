@@ -1,3 +1,4 @@
+import 'package:ai_chat_assistant/core/common_widget/app_snackbar.dart';
 import 'package:ai_chat_assistant/core/common_widget/assistant_logo.dart';
 import 'package:ai_chat_assistant/feature/chat/domain/entity/message_entity.dart';
 import 'package:ai_chat_assistant/feature/chat/presentation/widgets/thinking_indicator.dart';
@@ -198,15 +199,11 @@ class _AssistantMarkdown extends StatelessWidget {
     }
 
     if (opened || !context.mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(
-      const SnackBar(
-        content: Text('Could not open this link'),
-        behavior: SnackBarBehavior.floating,
-        margin: EdgeInsets.fromLTRB(16, 0, 16, 96),
-        duration: Duration(seconds: 2),
-      ),
+    AppSnackBar.show(
+      context,
+      message: 'Could not open this link',
+      icon: Icons.link_off_rounded,
+      duration: const Duration(seconds: 2),
     );
   }
 
@@ -328,14 +325,10 @@ class _LinkIconBuilder extends MarkdownElementBuilder {
 Future<void> _copyText(BuildContext context, String text) async {
   await Clipboard.setData(ClipboardData(text: text));
   if (!context.mounted) return;
-  final messenger = ScaffoldMessenger.of(context);
-  messenger.hideCurrentSnackBar();
-  messenger.showSnackBar(
-    const SnackBar(
-      content: Text('Copied to clipboard'),
-      behavior: SnackBarBehavior.floating,
-      margin: EdgeInsets.fromLTRB(16, 0, 16, 96),
-      duration: Duration(seconds: 2),
-    ),
+  AppSnackBar.show(
+    context,
+    message: 'Copied to clipboard',
+    icon: Icons.check_circle_outline_rounded,
+    duration: const Duration(seconds: 2),
   );
 }
