@@ -1,11 +1,12 @@
 import 'package:ai_chat_assistant/core/config/app_config.dart';
+import 'package:ai_chat_assistant/core/network/streaming_adapter.dart';
 import 'package:dio/dio.dart';
 
 class ProxyClient {
   ProxyClient._();
 
   static Dio create() {
-    return Dio(
+    final dio = Dio(
       BaseOptions(
         baseUrl: AppConfig.proxyUrl,
         headers: {
@@ -16,5 +17,12 @@ class ProxyClient {
         receiveTimeout: const Duration(seconds: 60),
       ),
     );
+
+    // On the web this streams through the Fetch API. On phones it is null,
+    // and Dio's built-in adapter, which already streams, is kept.
+    final adapter = createStreamingAdapter();
+    if (adapter != null) dio.httpClientAdapter = adapter;
+
+    return dio;
   }
 }

@@ -52,17 +52,28 @@ class _ThinkingIndicatorState extends State<ThinkingIndicator>
       duration: const Duration(milliseconds: 350),
       layoutBuilder: (current, previous) => Stack(
         alignment: Alignment.centerLeft,
-        children: [...previous, if (current != null) current],
+        children: [...previous, ?current],
       ),
-      child: Text(
-        _phrases[_phraseIndex],
+      child: Row(
         key: ValueKey(_phraseIndex),
-        style: const TextStyle(
-          color: Colors.white, // colour comes from the shimmer mask
-          fontSize: 15,
-          fontStyle: FontStyle.italic,
-          fontWeight: FontWeight.w500,
-        ),
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.auto_awesome,
+            size: 16,
+            color: Colors.white, // colour comes from the shimmer mask
+          ),
+          const SizedBox(width: 8),
+          Text(
+            _phrases[_phraseIndex],
+            style: const TextStyle(
+              color: Colors.white, // colour comes from the shimmer mask
+              fontSize: 16,
+              fontStyle: FontStyle.italic,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
       ),
     );
 
@@ -73,23 +84,28 @@ class _ThinkingIndicatorState extends State<ThinkingIndicator>
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Inside AnimatedBuilder -> Column:
             _Shimmer(
-              progress: _shimmer.value,
-              base: scheme.onSurfaceVariant.withValues(alpha: 0.75),
+              progress: Curves.easeInOut.transform(_shimmer.value),
+              base: scheme.onSurfaceVariant.withValues(alpha: 0.78),
               highlight: highlight,
               child: phraseWidget!,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             _Shimmer(
-              progress: _shimmer.value,
-              base: scheme.onSurfaceVariant.withValues(alpha: 0.20),
-              highlight: highlight.withValues(alpha: 0.55),
+              progress: Curves.easeInOut.transform(
+                (_shimmer.value - 0.12) % 1.0,
+              ),
+              base: scheme.onSurfaceVariant.withValues(alpha: 0.24),
+              highlight: highlight.withValues(alpha: 0.65),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: const [
-                  _SkeletonBar(widthFactor: 0.92),
-                  SizedBox(height: 10),
-                  _SkeletonBar(widthFactor: 0.62),
+                  _SkeletonBar(widthFactor: 0.94, height: 12),
+                  SizedBox(height: 11),
+                  _SkeletonBar(widthFactor: 0.74, height: 12),
+                  SizedBox(height: 11),
+                  _SkeletonBar(widthFactor: 0.48, height: 12),
                 ],
               ),
             ),
@@ -102,8 +118,9 @@ class _ThinkingIndicatorState extends State<ThinkingIndicator>
 
 class _SkeletonBar extends StatelessWidget {
   final double widthFactor;
+  final double height;
 
-  const _SkeletonBar({required this.widthFactor});
+  const _SkeletonBar({required this.widthFactor, this.height = 12});
 
   @override
   Widget build(BuildContext context) {
@@ -111,10 +128,10 @@ class _SkeletonBar extends StatelessWidget {
       widthFactor: widthFactor,
       alignment: Alignment.centerLeft,
       child: Container(
-        height: 10,
+        height: height,
         decoration: BoxDecoration(
           color: Colors.white, // colour comes from the shimmer mask
-          borderRadius: BorderRadius.circular(5),
+          borderRadius: BorderRadius.circular(height / 2),
         ),
       ),
     );
