@@ -10,6 +10,7 @@ import 'package:ai_chat_assistant/feature/chat/domain/usecase/send_message_useca
 import 'package:ai_chat_assistant/feature/chat/presentation/bloc/chat_event.dart';
 import 'package:ai_chat_assistant/feature/chat/presentation/bloc/chat_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:ai_chat_assistant/core/network/connection_monitor.dart';
 
 class ChatBloc extends Bloc<ChatEvent, ChatState> {
   final SendMessageUsecase sendMessageUsecase;
@@ -21,17 +22,30 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
   StreamSubscription<String>? _subscription;
   Completer<void>? _completer;
 
-  ChatBloc(
+  final ConnectionMonitor connectionMonitor;
+
+  bool _retryWhenOnline = false;
+  StreamSubscription<bool>? _connectionSubscription;
+
+    ChatBloc(
     this.sendMessageUsecase,
     this.getHistoryUsecase,
     this.saveHistoryUsecase,
     this.clearHistoryUsecase,
+    this.connectionMonitor,
   ) : super(const ChatState()) {
     on<LoadHistoryEvent>(_onLoadHistory);
     on<SendMessageEvent>(_onSendMessage);
     on<RetryEvent>(_onRetry);
     on<StopGenerationEvent>(_onStop);
     on<ClearHistoryEvent>(_onClear);
+
+    _connectionSubscription = connectionMonitor.onChanged.listen((online) {
+      if (online && _retryWhenOnline) {
+        _retryWhenOnline = false;
+        add(const RetryEvent());
+      }
+    });
   }
 
   String _newId() => '${DateTime.now().microsecondsSinceEpoch}_${_idCounter++}';
@@ -97,6 +111,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
   }
 
   void _onStop(StopGenerationEvent event, Emitter<ChatState> emit) {
+    _retryWhenOnline = false;
     if (!state.isStreaming) return;
 
     unawaited(_subscription?.cancel());
@@ -119,6 +134,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     ClearHistoryEvent event,
     Emitter<ChatState> emit,
   ) async {
+    _retryWhenOnline = false;
     unawaited(_subscription?.cancel());
     _subscription = null;
 
@@ -135,6 +151,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     List<MessageEntity> history,
     Emitter<ChatState> emit,
   ) async {
+    _retryWhenOnline = false;
     final placeholder = MessageEntity(
       id: _newId(),
       role: MessageRole.assistant,
@@ -167,6 +184,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
         final failure = error is ChatException
             ? error
             : const ChatException(ChatErrorType.unknown);
+        _retryWhenOnline = failure.type == ChatErrorType.noInternet;
         emit(
           state.copyWith(
             messages: buffer.isEmpty ? history : state.messages,
@@ -189,9 +207,10 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     await completer.future;
   }
 
-  @override
-  Future<void> close() {
-    unawaited(_subscription?.cancel());
-    return super.close();
-  }
+ @override
+Future<void> close() {
+  unawaited(_subscription?.cancel());
+  unawaited(_connectionSubscription?.cancel());
+  return super.close();
+}
 }

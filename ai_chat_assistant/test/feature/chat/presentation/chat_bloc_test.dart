@@ -12,25 +12,70 @@ import 'package:ai_chat_assistant/feature/chat/presentation/bloc/chat_state.dart
 import 'package:flutter_test/flutter_test.dart';
 
 import '../fakes/fake_chat_repository.dart';
+import '../fakes/fake_connection_monitor.dart';
 
 void main() {
   late FakeChatRepository repo;
   late ChatBloc bloc;
 
+  late FakeConnectionMonitor monitor;
+
   setUp(() {
     repo = FakeChatRepository();
+    monitor = FakeConnectionMonitor();
     bloc = ChatBloc(
       SendMessageUsecase(repo),
       GetHistoryUsecase(repo),
       SaveHistoryUsecase(repo),
       ClearHistoryUsecase(repo),
+      monitor,
     );
   });
 
-  tearDown(() => bloc.close());
+  tearDown(() {
+    bloc.close();
+    monitor.dispose();
+  });
 
   Future<ChatState> waitForStatus(ChatStatus status) =>
       bloc.stream.firstWhere((s) => s.status == status);
+
+  group('auto resend', () {
+    test(
+      'resends once when the network returns after a no-internet failure',
+      () async {
+        var calls = 0;
+        repo.onSend = (_) {
+          calls++;
+          return calls == 1
+              ? Stream.error(const ChatException(ChatErrorType.noInternet))
+              : Stream.fromIterable(['OK']);
+        };
+
+        bloc.add(const SendMessageEvent('hi'));
+        await waitForStatus(ChatStatus.failure);
+        monitor.emit(true);
+        final state = await waitForStatus(ChatStatus.success);
+
+        expect(state.messages.length, 2);
+        expect(state.messages.last.text, 'OK');
+        expect(repo.sentHistories.length, 2);
+      },
+    );
+
+    test('does not resend after a different kind of failure', () async {
+      repo.onSend = (_) =>
+          Stream.error(const ChatException(ChatErrorType.rateLimit));
+
+      bloc.add(const SendMessageEvent('hi'));
+      await waitForStatus(ChatStatus.failure);
+
+      monitor.emit(true);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(repo.sentHistories.length, 1);
+    });
+  });
 
   group('sending a message', () {
     test(

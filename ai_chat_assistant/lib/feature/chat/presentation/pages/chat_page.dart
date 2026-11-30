@@ -322,8 +322,13 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
               BlocListener<ChatBloc, ChatState>(
                 listenWhen: (prev, curr) =>
                     prev.status != curr.status &&
-                    curr.status == ChatStatus.failure,
+                    (curr.status == ChatStatus.failure ||
+                        curr.status == ChatStatus.streaming),
                 listener: (context, state) {
+                  if (state.status == ChatStatus.streaming) {
+                    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                    return;
+                  }
                   AppSnackBar.show(
                     context,
                     message: state.errorMessage ?? 'Something went wrong.',

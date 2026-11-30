@@ -1,3 +1,5 @@
+import 'package:ai_chat_assistant/core/network/connection_monitor.dart';
+import 'package:ai_chat_assistant/core/network/connectivity_plus_connection_monitor.dart';
 import 'package:ai_chat_assistant/core/network/proxy_client.dart';
 import 'package:ai_chat_assistant/feature/chat/data/datasource/chat_local_datasource.dart';
 import 'package:ai_chat_assistant/feature/chat/data/datasource/chat_remote_datasource.dart';
@@ -29,8 +31,12 @@ Future<void> initDependencies() async {
     ..registerLazySingleton(() => GetHistoryUsecase(serviceLocator()))
     ..registerLazySingleton(() => SaveHistoryUsecase(serviceLocator()))
     ..registerLazySingleton(() => ClearHistoryUsecase(serviceLocator()))
+    ..registerLazySingleton<ConnectionMonitor>(
+      () => ConnectivityPlusConnectionMonitor(),
+    )
     ..registerFactory(
       () => ChatBloc(
+        serviceLocator(),
         serviceLocator(),
         serviceLocator(),
         serviceLocator(),
