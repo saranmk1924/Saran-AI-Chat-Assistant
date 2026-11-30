@@ -19,15 +19,17 @@ class ChatPage extends StatefulWidget {
   State<ChatPage> createState() => _ChatPageState();
 }
 
-class _ChatPageState extends State<ChatPage> {
+class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
+  static const _toolbarHeight = 68.0;
+
   final _scrollController = ScrollController();
   final _showJumpButton = ValueNotifier<bool>(false);
   bool _stickToBottom = true;
-  static const _toolbarHeight = 68.0;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _scrollController.addListener(() {
       if (!_scrollController.hasClients) return;
       final p = _scrollController.position;
@@ -38,10 +40,17 @@ class _ChatPageState extends State<ChatPage> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _scrollController.dispose();
     _showJumpButton.dispose();
     super.dispose();
   }
+
+  // Called when the usable screen area changes, for example when the
+  // keyboard opens or closes. Keeps the last message visible, but only if
+  // the user was already at the bottom.
+  @override
+  void didChangeMetrics() => _scrollToBottom();
 
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -171,7 +180,7 @@ class _ChatPageState extends State<ChatPage> {
             behavior: HitTestBehavior.opaque,
             onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
             child: AppBar(
-              toolbarHeight: 68,
+              toolbarHeight: _toolbarHeight,
               titleSpacing: 20,
               title: Row(
                 children: [
@@ -212,38 +221,17 @@ class _ChatPageState extends State<ChatPage> {
             ),
           ),
         ),
-        body: MultiBlocListener(
-          listeners: [
-            BlocListener<ChatBloc, ChatState>(
-              listenWhen: (prev, curr) => prev.messages != curr.messages,
-              listener: (context, state) {
-                if (state.messages.isEmpty) {
-                  // Nothing to scroll
-                  _stickToBottom = true;
-                  _showJumpButton.value = false;
-                  return;
-                }
-                _scrollToBottom();
-              },
-            ),
-            BlocListener<ChatBloc, ChatState>(
-              listenWhen: (prev, curr) =>
-                  prev.status != curr.status &&
-                  curr.status == ChatStatus.failure,
-              listener: (context, state) {
-                AppSnackBar.show(
-                  context,
-                  message: state.errorMessage ?? 'Something went wrong.',
-                  icon: Icons.error_outline_rounded,
-                  duration: const Duration(seconds: 6),
-                  actionLabel: state.canRetry ? 'Retry' : null,
-                  onAction: state.canRetry
-                      ? () => context.read<ChatBloc>().add(const RetryEvent())
-                      : null,
-                );
-              },
-            ),
-          ],
+        body: BlocListener<ChatBloc, ChatState>(
+          listenWhen: (prev, curr) => prev.messages != curr.messages,
+          listener: (context, state) {
+            if (state.messages.isEmpty) {
+              // Nothing to scroll: reset so a stale arrow can't linger.
+              _stickToBottom = true;
+              _showJumpButton.value = false;
+              return;
+            }
+            _scrollToBottom();
+          },
           child: Column(
             children: [
               Expanded(
@@ -318,12 +306,30 @@ class _ChatPageState extends State<ChatPage> {
                   ),
                 ),
               ),
-              // NEW: hint shown when the AI no longer reads the whole chat
+              // Hint shown when the AI no longer reads the whole chat.
               BlocBuilder<ChatBloc, ChatState>(
                 buildWhen: (prev, curr) =>
                     prev.isContextTrimmed != curr.isContextTrimmed,
                 builder: (context, state) {
                   return ContextNotice(visible: state.isContextTrimmed);
+                },
+              ),
+              // Stays visible after a failed request until it is resolved.
+              BlocListener<ChatBloc, ChatState>(
+                listenWhen: (prev, curr) =>
+                    prev.status != curr.status &&
+                    curr.status == ChatStatus.failure,
+                listener: (context, state) {
+                  AppSnackBar.show(
+                    context,
+                    message: state.errorMessage ?? 'Something went wrong.',
+                    icon: Icons.error_outline_rounded,
+                    duration: const Duration(seconds: 6),
+                    actionLabel: state.canRetry ? 'Retry' : null,
+                    onAction: state.canRetry
+                        ? () => context.read<ChatBloc>().add(const RetryEvent())
+                        : null,
+                  );
                 },
               ),
               BlocBuilder<ChatBloc, ChatState>(
