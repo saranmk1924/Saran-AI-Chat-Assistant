@@ -51,16 +51,16 @@ A Flutter chat app powered by the Google Gemini API, routed through a small serv
 
 ## Tech stack
 
-| Area | Choice |
-|---|---|
-| App | Flutter and Dart |
-| State management | `flutter_bloc` with `equatable` |
-| Dependency injection | `get_it` |
-| Networking | `dio` (streamed responses) |
-| Local storage | `shared_preferences` |
-| Backend | Cloudflare Workers (JavaScript), free plan |
-| AI | Google Gemini API over REST, called only by the Worker |
-| Tests | `flutter_test` with a hand-written fake repository |
+| Area                 | Choice                                                 |
+| -------------------- | ------------------------------------------------------ |
+| App                  | Flutter and Dart                                       |
+| State management     | `flutter_bloc` with `equatable`                        |
+| Dependency injection | `get_it`                                               |
+| Networking           | `dio` (streamed responses)                             |
+| Local storage        | `shared_preferences`                                   |
+| Backend              | Cloudflare Workers (JavaScript), free plan             |
+| AI                   | Google Gemini API over REST, called only by the Worker |
+| Tests                | `flutter_test` with a hand-written fake repository     |
 
 ## Architecture
 
@@ -166,6 +166,31 @@ flutter run --dart-define-from-file=env.json
 ```
 
 `env.json` and `.dev.vars` are git-ignored. After changing `env.json`, stop and restart the app completely, because hot reload does not re-read build-time values. In VS Code, start the app from the Run and Debug panel with a launch configuration that passes `--dart-define-from-file`.
+
+### Build Android APK (Release)
+
+To generate a release APK:
+
+```bash
+cd ai_chat_assistant
+
+# Clean previous build files
+flutter clean
+
+# Install dependencies
+flutter pub get
+
+# Build release APK
+flutter build apk --release --dart-define-from-file=env.json
+```
+
+The generated APK will be available at:
+
+```text
+build/app/outputs/flutter-apk/app-release.apk
+```
+
+Transfer the APK to an Android device and install it to test the release build.
 
 ### Run the tests
 
