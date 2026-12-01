@@ -33,9 +33,13 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _scrollController.addListener(() {
       if (!_scrollController.hasClients) return;
-      final p = _scrollController.position;
-      _stickToBottom = p.pixels >= p.maxScrollExtent - 80;
-      _showJumpButton.value = !_stickToBottom;
+
+      final position = _scrollController.position;
+
+      final canScrollMore = position.maxScrollExtent - position.pixels > 80;
+
+      _stickToBottom = !canScrollMore;
+      _showJumpButton.value = canScrollMore;
     });
   }
 
@@ -51,7 +55,23 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   // keyboard opens or closes. Keeps the last message visible, but only if
   // the user was already at the bottom.
   @override
-  void didChangeMetrics() => _scrollToBottom();
+  void didChangeMetrics() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollController.hasClients) return;
+
+      final position = _scrollController.position;
+
+      final canScrollMore = position.maxScrollExtent - position.pixels > 80;
+
+      _showJumpButton.value = canScrollMore;
+
+      _stickToBottom = !canScrollMore;
+
+      if (_stickToBottom) {
+        _scrollToBottom();
+      }
+    });
+  }
 
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {

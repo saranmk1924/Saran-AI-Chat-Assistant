@@ -1,6 +1,7 @@
 import 'package:ai_chat_assistant/core/common_widget/app_snackbar.dart';
 import 'package:ai_chat_assistant/core/common_widget/assistant_logo.dart';
 import 'package:ai_chat_assistant/feature/chat/domain/entity/message_entity.dart';
+import 'package:ai_chat_assistant/feature/chat/presentation/widgets/markdown_math.dart';
 import 'package:ai_chat_assistant/feature/chat/presentation/widgets/thinking_indicator.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -296,8 +297,11 @@ class _AssistantMarkdown extends StatelessWidget {
         data: prepared.text,
         styleSheet: styleSheet,
         onTapLink: (linkText, href, title) => _openLink(context, href),
-        inlineSyntaxes: [_LinkIconSyntax()],
+        inlineSyntaxes: [MathInlineSyntax(), _LinkIconSyntax()],
         builders: {
+          'math': MathBuilder(
+            textStyle: TextStyle(color: scheme.onSurface, fontSize: 17),
+          ),
           'linkicon': _LinkIconBuilder(
             hrefs: prepared.hrefs,
             color: linkColor,
