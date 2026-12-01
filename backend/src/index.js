@@ -9,6 +9,12 @@ const MODELS = [
   "gemini-2.5-flash-lite", // 10 RPM, 20 RPD
 ];
 
+// Tracks temporarily skipped models in the current Worker isolate.
+// Map<modelName, skipUntilTimestampMs>
+const skippedModels = new Map();
+const DAILY_SKIP_MS = 6 * 60 * 60 * 1000; // 6 hours for daily quota exhaustion
+const BURST_SKIP_MS = 60 * 1000; // 60 seconds for per-minute burst 429s
+
 const geminiUrl = (model) =>
   `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`;
 
@@ -96,6 +102,29 @@ function toGeminiContents(messages) {
   }));
 }
 
+function isModelSkipped(model, now = Date.now()) {
+  const skipUntil = skippedModels.get(model);
+  if (!skipUntil) return false;
+  if (now >= skipUntil) {
+    skippedModels.delete(model);
+    return false;
+  }
+  return true;
+}
+
+function recordSkipOn429(model, errorText) {
+  const looksLikeDailyQuota = /per\s*day|daily|rpd|quota\s*exceeded/i.test(
+    errorText,
+  );
+  const ttl = looksLikeDailyQuota ? DAILY_SKIP_MS : BURST_SKIP_MS;
+  skippedModels.set(model, Date.now() + ttl);
+  console.log(
+    `model=${model} skipped_for_ms=${ttl} reason=${
+      looksLikeDailyQuota ? "daily_quota" : "rate_burst"
+    }`,
+  );
+}
+
 async function handle(request, env) {
   if (request.method !== "POST") {
     return json({ error: "method_not_allowed" }, 405);
@@ -130,6 +159,11 @@ async function handle(request, env) {
 
   let upstream;
   for (const model of MODELS) {
+    if (isModelSkipped(model)) {
+      console.log(`model=${model} skipped_cache_hit=true`);
+      continue;
+    }
+
     const started = Date.now();
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), HEADER_TIMEOUT_MS);
@@ -156,9 +190,14 @@ async function handle(request, env) {
       `model=${model} status=${upstream.status} start_ms=${Date.now() - started}`,
     );
 
+    let detail = "";
     if (!upstream.ok) {
-      const detail = (await upstream.clone().text()).slice(0, 300);
+      detail = (await upstream.clone().text()).slice(0, 300);
       console.log(`model=${model} error_body=${detail}`);
+    }
+
+    if (upstream.status === 429) {
+      recordSkipOn429(model, detail);
     }
 
     const retryable = [503, 404, 429].includes(upstream.status);
