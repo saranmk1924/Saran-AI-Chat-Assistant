@@ -19,6 +19,17 @@ class ChatState extends Equatable {
 
   bool get isStreaming => status == ChatStatus.streaming;
 
+  /// True when the chat ends with the user's own message and nothing is
+  /// answering it (failed, stopped, or reopened after a restart).
+  bool get hasUnansweredMessage =>
+      !isStreaming &&
+      messages.isNotEmpty &&
+      messages.last.role == MessageRole.user;
+
+  /// Same, but only when sending it again can actually help.
+  bool get canResendLast =>
+      hasUnansweredMessage && (status != ChatStatus.failure || canRetry);
+
   /// True when the AI no longer reads the whole chat (shows the notice).
   bool get isContextTrimmed => ContextWindow.isTrimmed(messages);
 

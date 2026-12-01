@@ -9,6 +9,7 @@ import 'package:ai_chat_assistant/feature/chat/presentation/widgets/context_noti
 import 'package:ai_chat_assistant/feature/chat/presentation/widgets/empty_chat_view.dart';
 import 'package:ai_chat_assistant/feature/chat/presentation/widgets/glowing_avatar.dart';
 import 'package:ai_chat_assistant/feature/chat/presentation/widgets/message_bubble.dart';
+import 'package:ai_chat_assistant/feature/chat/presentation/widgets/resend_notice.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -254,8 +255,18 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                             keyboardDismissBehavior:
                                 ScrollViewKeyboardDismissBehavior.onDrag,
                             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                            itemCount: state.messages.length,
+                            itemCount:
+                                state.messages.length +
+                                (state.canResendLast ? 1 : 0),
                             itemBuilder: (context, index) {
+                              // Extra last item: the resend row under the unanswered message.
+                              if (index == state.messages.length) {
+                                return ResendNotice(
+                                  onResend: () => context.read<ChatBloc>().add(
+                                    const RetryEvent(),
+                                  ),
+                                );
+                              }
                               final message = state.messages[index];
                               final isLast = index == state.messages.length - 1;
                               final isAssistant =
